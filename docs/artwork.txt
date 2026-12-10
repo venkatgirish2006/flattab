@@ -1,0 +1,7 @@
+FlatTab dashboard artwork
+
+dist/assets/receipt-still-life.jpg is an original illustration created for FlatTab using OpenAI ImageGen.
+
+Generation prompt
+
+Create one original photorealistic editorial still-life for the right side of a modern shared-expense dashboard banner. Landscape 3:2 or wider, horizontal. A long, warm ivory thermal receipt is gently curled upward, suspended in a single elegant loop above a matte surface, with a serrated edge and faint fine gray itemization rules and indistinct machine marks. A blank mint green bank card with softly rounded corners and a tiny embossed chip peeks out from under the paper, and two or three small copper-bronze coins sit beside it. Group all objects close to the center-right in a cohesive balanced compact arrangement; leave the leftmost 32% empty teal background. One continuous, perfectly matte, seamless, deep petrol-teal backdrop and surface closely matching #104d46, with clean negative space around the entire arrangement. Light softly grazes the objects from the upper left creating gentle realistic contact shadows, visible paper texture, elegant edges and subtle dimension. High-end art direction, a slightly elevated three-quarter product photograph with a restrained, tactile, realistic material treatment. Readable at a small display size. No legible words or numbers, no logos, no branded card, no QR code, no chart, no typography, no oversized graphic shapes.
