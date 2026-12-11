@@ -2,7 +2,7 @@
 
 FlatTab splits household receipts **item by item**. Four housemates can share the rice, two can share the coffee, and a later coffee refund changes only those two shares. The app tracks who paid, who owes whom, and which repayments have already happened.
 
-![FlatTab's household overview with spending, receipts and member balances](docs/overview.png)
+![FlatTab’s house ledger with a receipt register and spending breakdown](docs/overview.png)
 
 ## Run locally
 
@@ -15,6 +15,8 @@ npm start
 Open the local address printed in the terminal. A fictional four-person household comes with six sample receipts. To try your own, open **Household settings → New household**. Export a backup first if you want to keep the current ledger.
 
 ## A two-minute demo
+
+The opening spread shows net household spending, your balance, recorded refunds, and recent receipts. Select a category in **Spending breakdown** to see the receipts behind that amount. The **Balances** tab lists who owes money, who gets it back, and suggested repayments.
 
 1. Add a receipt called **Rice and coffee**. Set Aarav as the payer and enter two items: **₹120 rice** shared by everyone, and **₹80 coffee** shared by Aarav and Meera.
 2. Enter a **₹20 bill discount**. The total is **₹180**. Aarav and Meera each owe ₹63 of the purchase. Kabir and Isha each owe ₹27.
@@ -39,4 +41,4 @@ The app keeps one household in the current browser’s local storage. **Househol
 
 Serve `dist/` at the root or a subpath of any static web host. All scripts, icons and the illustration ship with the app. The local Node server serves only that directory.
 
-The dashboard illustration was generated for FlatTab. [Artwork credit and prompt](docs/artwork.txt)
+The grocery basket illustration was generated for the FlatTab ledger. [Artwork credit and prompt](docs/artwork.txt)

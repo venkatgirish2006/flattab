@@ -1,6 +1,6 @@
 import { analyzeReceipt, formatAmount, parseAmount } from './engine.mjs';
 
-const categories = ['Groceries', 'Dining', 'Utilities', 'Home', 'Other'];
+import { categories } from './spending.mjs';
 const escape = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -435,7 +435,9 @@ export function viewReceipt(api, id) {
       escape(displayDate(receipt.date)) +
       '</span><span>Paid by ' +
       escape(names.get(receipt.payerId) || 'Unknown') +
-      '</span></div><section class="fr-totals">' +
+      '</span></div><section><div class="fr-section-head"><h3>Line items</h3><span class="fr-column-label">Net amount</span></div><div class="fr-detail-items">' +
+      ordered +
+      '</div></section><section class="fr-totals">' +
       summaryRows
         .map(
           ([label, value]) =>
@@ -444,9 +446,7 @@ export function viewReceipt(api, id) {
         .join('') +
       '<div class="fr-grand"><span>Receipt total</span><strong>' +
       escape(formatAmount(result.total)) +
-      '</strong></div></section><section><div class="fr-section-head"><h3>Line items</h3></div><div class="fr-detail-items">' +
-      ordered +
-      '</div></section><section><div class="fr-section-head"><h3>Each person’s share</h3></div>' +
+      '</strong></div></section><section><div class="fr-section-head"><h3>Each person’s share</h3></div>' +
       shareList(result.shares, members) +
       '</section>' +
       history +

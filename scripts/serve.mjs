@@ -9,6 +9,7 @@ const mime = {
   '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
 };
 const server = createServer(async (request, response) => {

@@ -3,54 +3,39 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f8f5" />
+    <meta name="theme-color" content="#faf8f1" />
     <meta
       name="description"
-      content="Split shared receipts by item, track refunds and settle household balances to the last paisa."
+      content="An itemized household ledger for shared receipts, refunds and settlements."
     />
     <title>Overview · FlatTab</title>
     <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="spending.css" />
     <link rel="stylesheet" href="receipts.css" />
     <link rel="stylesheet" href="household.css" />
     <script type="module" src="app.mjs"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <div class="shell">
-      <aside class="sidebar" aria-label="Workspace">
-        <a href="#overview" class="brand"
-          ><img src="assets/mark.svg" alt="" width="40" height="40" /><span>FlatTab</span></a
+    <header class="masthead">
+      <div class="head-inner">
+        <a class="brand" href="#overview" aria-label="FlatTab overview"
+          ><img src="assets/mark.svg" width="36" height="36" alt="" /><span>FlatTab</span></a
         >
-        <button id="group-switch" class="group-switch" data-action="settings">
-          <span class="group-glyph" data-icon="house"></span
-          ><span class="group-copy"
-            ><strong id="side-name">Household</strong><small id="side-count"></small></span
-          ><span class="switch-arrows" data-icon="switch"></span>
-        </button>
         <nav aria-label="Main navigation">
-          <a href="#overview" data-view="overview"><span data-icon="overview"></span>Overview</a>
-          <a href="#receipts" data-view="receipts"><span data-icon="receipt"></span>Receipts</a>
-          <a href="#balances" data-view="balances"><span data-icon="scale"></span>Balances</a>
+          <a href="#overview" data-view="overview">Overview</a>
+          <a href="#receipts" data-view="receipts">Receipts</a>
+          <a href="#balances" data-view="balances">Balances</a>
         </nav>
-        <div class="sidebar-bottom">
-          <button data-action="settings" class="settings-link">
-            <span data-icon="settings"></span>Household settings
-          </button>
-          <div class="signed-person" id="side-person"></div>
-        </div>
-      </aside>
-      <div class="workspace">
-        <header class="topbar">
-          <div class="breadcrumb">
-            <span data-icon="house"></span><span id="crumb-house"></span><span class="slash">/</span
-            ><strong id="crumb-view"></strong>
-          </div>
-          <span class="local-status"><i></i>On this device</span>
-        </header>
-        <main id="main" tabindex="-1"></main>
+        <button type="button" id="group-switch" class="group-switch" data-action="settings">
+          <span id="profile-initials"></span><span id="group-name"></span
+          ><span class="gear" data-icon="settings"></span>
+        </button>
       </div>
-    </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="page-foot"><span>FlatTab</span><small>Saved on this device</small></footer>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <noscript>Enable JavaScript to open your household ledger.</noscript>
   </body>

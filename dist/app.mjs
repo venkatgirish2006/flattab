@@ -10,10 +10,10 @@ import { demoHousehold, localDate } from './seed.mjs';
 import { icon, escape, dateText, avatar } from './ui.mjs';
 import { newReceipt, viewReceipt } from './receipts.mjs';
 import { openHousehold } from './household.mjs';
+import { categories, ledgerCategory, spendingPanel } from './spending.mjs';
 
 const key = 'flattab.workspace.v1';
 const pages = { overview: 'Overview', receipts: 'Receipts', balances: 'Balances' };
-const categories = ['Groceries', 'Dining', 'Utilities', 'Home', 'Other'];
 const main = document.querySelector('#main');
 let state;
 let startupError = '';
@@ -89,170 +89,94 @@ document.querySelectorAll('[data-icon]').forEach((el) => {
   el.innerHTML = icon(el.dataset.icon);
 });
 function updateShell(active) {
-  document.title = pages[active] + ' · FlatTab';
-  document.querySelector('#side-name').textContent = state.household;
+  document.title = `${pages[active]} · FlatTab`;
+  document.querySelector('#group-name').textContent = state.household;
   document
     .querySelector('#group-switch')
-    .setAttribute('aria-label', 'Open household settings for ' + state.household);
-  document.querySelector('#side-count').textContent =
-    state.members.length + (state.members.length === 1 ? ' member' : ' members');
-  document.querySelector('#crumb-house').textContent = state.household;
-  document.querySelector('#crumb-view').textContent = pages[active];
+    .setAttribute('aria-label', `Household settings for ${state.household}`);
   const self = member(state.selfId);
-  document.querySelector('#side-person').innerHTML =
-    avatar(self, state.members.indexOf(self)) +
-    '<div><strong>' +
-    escape(self.name) +
-    '</strong><small>Your profile</small></div>';
-  document.querySelectorAll('nav a').forEach((el) => {
-    if (el.dataset.view === active) el.setAttribute('aria-current', 'page');
-    else el.removeAttribute('aria-current');
-  });
+  document.querySelector('#profile-initials').innerHTML = avatar(self, state.members.indexOf(self));
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.dataset.view === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
 }
-function top(title, sub, action = 'new') {
-  const control =
-    action === 'new'
-      ? '<button class="primary" data-action="new">' + icon('plus', 17) + 'Add receipt</button>'
-      : '<button class="primary" data-action="pay">' + icon('plus', 17) + 'Record payment</button>';
-  return (
-    '<div class="page-heading"><div><p class="page-date">' +
-    escape(sub) +
-    '</p><h1>' +
-    title +
-    '</h1></div>' +
-    control +
-    '</div>'
-  );
+
+function pageIntro(title, context, controls, illustrated = false) {
+  const art = illustrated
+    ? '<img class="ledger-art" src="assets/ledger-still-life.webp" width="980" height="392" alt="" fetchpriority="high">'
+    : '';
+  return `<header class="page-intro${illustrated ? ' illustrated' : ''}">
+      <div class="intro-copy"><p class="dateline">${escape(context)}</p><h1>${title}</h1><div class="intro-actions">${controls}</div></div>${art}</header>`;
 }
-function spendCard(total) {
-  const n = state.receipts.length;
-  return (
-    '<section class="spend-card"><div class="spend-art" role="presentation"></div><div class="spend-copy"><span class="metric-label">' +
-    icon('wallet', 18) +
-    'Household spending</span><strong class="metric-value">' +
-    money(total) +
-    '</strong><small>' +
-    n +
-    ' receipt' +
-    (n === 1 ? '' : 's') +
-    ' · after discounts and refunds</small></div></section>'
-  );
+function addButton() {
+  return `<button class="primary" type="button" data-action="new">${icon('plus', 16)} Add receipt</button>`;
 }
-function selfCard(value) {
-  const label = value > 0 ? 'You get back' : value < 0 ? 'You owe' : 'You’re settled up';
-  return (
-    '<section class="personal-card"><div class="metric-label"><span class="coin-box">' +
-    icon('coins', 18) +
-    '</span>Your balance</div><div class="personal-amount">' +
-    money(Math.abs(value)) +
-    '</div><span class="balance-tag ' +
-    (value < 0 ? 'negative' : 'positive') +
-    '">' +
-    label +
-    '</span></section>'
-  );
+function paymentButton(primary = false) {
+  return `<button class="${primary ? 'primary' : 'secondary'}" type="button" data-action="pay">${icon('exchange', 16)} Record payment</button>`;
 }
-function categoryMark(category) {
-  const type = categories.includes(category) ? category.toLowerCase() : 'other';
-  return '<span class="cat-mark cat-' + type + '">' + icon(type, 21) + '</span>';
+function sectionHead(title, link = '', label = '') {
+  return `<div class="section-head"><h2>${title}</h2>${link ? `<a class="inline-link" href="${link}">${label}</a>` : ''}</div>`;
 }
-function receiptRows(arr) {
-  if (!arr.length)
-    return (
-      '<div class="empty-panel">' +
-      icon('receipt', 28) +
-      '<h3>No receipts here yet</h3><p>Add a receipt to split its items with your housemates.</p></div>'
-    );
-  return (
-    '<ul class="receipt-rows">' +
-    arr
-      .map((receipt) => {
-        const parts = analyzeReceipt(receipt, state.members);
-        const payer =
-          receipt.payerId === state.selfId ? 'you' : member(receipt.payerId).name.split(' ')[0];
-        return (
-          '<li><button class="receipt-row" data-action="detail" data-id="' +
-          escape(receipt.id) +
-          '">' +
-          categoryMark(receipt.category) +
-          '<span class="row-main"><strong>' +
-          escape(receipt.title) +
-          '</strong><small>' +
-          escape(receipt.category) +
-          ' <span>·</span> Paid by ' +
-          escape(payer) +
-          '</small></span><span class="row-right"><strong>' +
-          money(parts.total) +
-          '</strong><small>' +
-          dateText(receipt.date) +
-          '</small></span></button></li>'
-        );
-      })
-      .join('') +
-    '</ul>'
-  );
+function receiptRows(receipts) {
+  if (!receipts.length) {
+    return `<div class="empty-panel">${icon('receipt', 26)}<h3>No receipts yet</h3><p>Add your first receipt to start the ledger.</p></div>`;
+  }
+  const rows = receipts
+    .map((receipt) => {
+      const total = analyzeReceipt(receipt, state.members).total;
+      const payer =
+        receipt.payerId === state.selfId ? 'you' : member(receipt.payerId).name.split(' ')[0];
+      const displayCategory = ledgerCategory(receipt.category);
+      return `<tr data-action="detail" data-id="${escape(receipt.id)}">
+        <td class="receipt-date"><time datetime="${escape(receipt.date)}">${dateText(receipt.date)}</time></td>
+        <th scope="row" class="receipt-name"><button type="button">${escape(receipt.title)}</button><small>Paid by ${escape(payer)}</small></th>
+        <td class="receipt-category"><span class="category-tag tag-${displayCategory.toLowerCase()}">${escape(displayCategory)}</span></td>
+        <td class="receipt-amount">${money(total)}</td></tr>`;
+    })
+    .join('');
+  return `<table class="receipt-table"><thead><tr><th scope="col">Date</th><th scope="col">Receipt</th><th scope="col" class="receipt-category">Category</th><th scope="col" class="numeric">Amount</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
-function balanceRows(totals) {
-  return (
-    '<ul class="balance-rows">' +
-    state.members
-      .map((m, i) => {
-        const val = totals[m.id],
-          cls = val > 0 ? 'pos-ink' : val < 0 ? 'neg-ink' : '';
-        return (
-          '<li>' +
-          avatar(m, i) +
-          '<span class="row-main"><strong>' +
-          escape(m.name) +
-          (m.id === state.selfId ? ' <span class="you">You</span>' : '') +
-          '</strong><small>' +
-          (val === 0 ? 'Settled up' : val > 0 ? 'Gets back' : 'Owes') +
-          '</small></span><strong class="bal-number ' +
-          cls +
-          '">' +
-          money(Math.abs(val)) +
-          '</strong></li>'
-        );
-      })
-      .join('') +
-    '</ul>'
-  );
-}
+
 function overview() {
-  const receipts = sortedReceipts(),
-    totals = balances(state);
-  const sum = receipts.reduce((n, r) => n + analyzeReceipt(r, state.members).total, 0);
+  const receipts = sortedReceipts();
+  const totals = balances(state);
+  const selfBalance = totals[state.selfId];
+  const refundCount = receipts.reduce((count, receipt) => count + receipt.refunds.length, 0);
+  const amounts = receipts.map((receipt) => analyzeReceipt(receipt, state.members));
+  const spending = amounts.reduce((sum, result) => sum + result.total, 0);
+  const refunds = amounts.reduce((sum, result) => sum + result.refunded, 0);
+  const members = state.members;
+  const portraitStack = members
+    .slice(0, 4)
+    .map((m, i) => avatar(m, i))
+    .join('');
+  const summary = `<dl class="ledger-summary">
+      <div><dt>Household spending</dt><dd>${money(spending)}</dd><small>${receipts.length} ${receipts.length === 1 ? 'receipt' : 'receipts'} · all time</small></div>
+      <div><dt>Your balance</dt><dd class="${selfBalance < 0 ? 'red-ink' : 'blue-ink'}">${money(Math.abs(selfBalance))}</dd><small>${selfBalance > 0 ? 'To receive' : selfBalance < 0 ? 'To pay' : 'Settled up'} · ${escape(member(state.selfId).name.split(' ')[0])}</small></div>
+      <div><dt>Refunds recorded</dt><dd>${money(refunds)}</dd><small>${refundCount} ${refundCount === 1 ? 'refund' : 'refunds'} applied</small></div>
+      </dl>`;
   return (
-    top(
-      'Household overview',
+    pageIntro(
+      'The house <em>ledger.</em>',
       dateText(localDate(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      addButton() + paymentButton(),
+      true,
     ) +
-    '<div class="metrics">' +
-    spendCard(sum) +
-    selfCard(totals[state.selfId]) +
-    '</div>' +
-    '<div class="overview-panels"><section class="panel"><div class="panel-heading"><h2>Recent receipts</h2><a href="#receipts">View all</a></div>' +
-    receiptRows(receipts.slice(0, 5)) +
-    '</section>' +
-    '<section class="panel"><div class="panel-heading"><h2>Member balances</h2><span class="people-count" aria-label="' +
-    state.members.length +
-    ' housemates">' +
-    icon('people', 16) +
-    state.members.length +
-    '</span></div>' +
-    balanceRows(totals) +
-    '<a class="panel-footer-link" href="#balances">' +
-    icon('exchange', 16) +
-    'View settlements</a></section></div>'
+    summary +
+    `<div class="open-spread"><section class="register">${sectionHead('Recent receipts', '#receipts', 'View all receipts')}${receiptRows(receipts.slice(0, 5))}</section>
+       <aside class="margin-notes">${spendingPanel(receipts, members)}
+       <div class="household-note"><span class="avatar-stack" aria-hidden="true">${portraitStack}</span><a href="#balances">${members.length} ${members.length === 1 ? 'member' : 'members'} · View balances</a></div></aside></div>`
   );
 }
+
 let query = '',
   category = 'All categories';
 function matchReceipts() {
   const text = query.toLowerCase().trim();
   return sortedReceipts().filter(
     (r) =>
-      (category === 'All categories' || r.category === category) &&
+      (category === 'All categories' || ledgerCategory(r.category) === category) &&
       (!text ||
         [r.title, r.category, member(r.payerId).name, ...r.items.map((i) => i.name)].some((s) =>
           s.toLowerCase().includes(text),
@@ -261,84 +185,69 @@ function matchReceipts() {
 }
 function receiptResults() {
   const matches = matchReceipts();
-  const target = document.getElementById('receipt-results');
-  if (target)
-    target.innerHTML =
-      !matches.length && state.receipts.length
-        ? '<div class="empty-panel">' +
-          icon('search', 27) +
-          '<h3>No matching receipts</h3><p>Try another name or category.</p><button data-action="clear" class="text-link">Clear filters</button></div>'
-        : receiptRows(matches);
-  const count = document.getElementById('match-count');
-  if (count) count.textContent = matches.length + ' receipt' + (matches.length === 1 ? '' : 's');
+  const target = document.querySelector('#receipt-results');
+  if (!target) return;
+  target.innerHTML =
+    !matches.length && state.receipts.length
+      ? `<div class="empty-panel">${icon('search', 26)}<h3>No matching receipts</h3><p>Try a different name or category.</p><button class="text-link" data-action="clear">Clear filters</button></div>`
+      : receiptRows(matches);
+  document.querySelector('#match-count').textContent =
+    `${matches.length} ${matches.length === 1 ? 'receipt' : 'receipts'}`;
 }
 function receiptsPage() {
+  const choices = ['All categories', ...categories]
+    .map((c) => `<option${category === c ? ' selected' : ''}>${c}</option>`)
+    .join('');
   return (
-    top('Receipt ledger', state.household) +
-    '<section class="panel full-panel"><div class="ledger-tools"><label class="search-field">' +
-    icon('search', 18) +
-    '<input id="receipt-search" type="search" aria-label="Search receipts" placeholder="Search receipts or items" value="' +
-    escape(query) +
-    '"></label><select id="category-filter" aria-label="Filter by category">' +
-    ['All categories', ...categories]
-      .map((c) => '<option' + (c === category ? ' selected' : '') + '>' + c + '</option>')
-      .join('') +
-    '</select><span id="match-count" role="status"></span></div><div id="receipt-results"></div></section>'
+    pageIntro('Receipt <em>register.</em>', state.household, addButton()) +
+    `<section aria-label="Receipt register"><div class="ledger-tools">
+        <label class="search-field">${icon('search', 17)}<input id="receipt-search" type="search" aria-label="Search receipts" placeholder="Search receipts or items" value="${escape(query)}"></label>
+        <select id="category-filter" aria-label="Filter by category">${choices}</select><span id="match-count" role="status"></span>
+       </div><div id="receipt-results"></div></section>`
   );
 }
+
+function balanceTable(totals) {
+  const rows = state.members
+    .map((m, i) => {
+      const value = totals[m.id];
+      const name = `${escape(m.name)}${m.id === state.selfId ? ' <span class="you">You</span>' : ''}`;
+      return `<tr><th scope="row"><span class="member-cell">${avatar(m, i)}<span>${name}</span></span></th>
+        <td class="${value > 0 ? 'blue-ink' : 'dash'}">${value > 0 ? money(value) : '—'}</td>
+        <td class="${value < 0 ? 'red-ink' : 'dash'}">${value < 0 ? money(-value) : '—'}</td>
+      </tr>`;
+    })
+    .join('');
+  return `<table class="balance-table"><thead><tr><th scope="col">Member</th><th scope="col">Gets back</th><th scope="col">Owes</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 function balancePage() {
-  const totals = balances(state),
-    moves = settlements(state);
+  const totals = balances(state);
+  const moves = settlements(state);
   const payments = [...state.payments].reverse().sort((a, b) => b.date.localeCompare(a.date));
-  const moveRows = moves.length
-    ? '<ul class="move-rows">' +
-      moves
+  const transfers = moves.length
+    ? `<ul class="transfers">${moves
         .map(
-          (m, i) =>
-            '<li><span class="move-icon">' +
-            icon('exchange', 17) +
-            '</span><div class="row-main"><strong>' +
-            escape(member(m.fromId).name.split(' ')[0]) +
-            ' pays ' +
-            escape(member(m.toId).name.split(' ')[0]) +
-            '</strong><small>' +
-            money(m.amount) +
-            '</small></div><button class="small-btn" data-action="suggest" data-index="' +
-            i +
-            '">Record</button></li>',
+          (m, i) => `<li>
+        <div><strong>${escape(member(m.fromId).name.split(' ')[0])} pays ${escape(member(m.toId).name.split(' ')[0])}</strong><small>${money(m.amount)}</small></div>
+        <button type="button" class="small-btn" data-action="suggest" data-index="${i}">Record</button></li>`,
         )
-        .join('') +
-      '</ul>'
-    : '<div class="empty-panel">' + icon('check', 28) + '<h3>Everyone is settled up</h3></div>';
+        .join('')}</ul>`
+    : '<p class="quiet-note">Everyone is settled up.</p>';
+  const history = payments.length
+    ? `<ul class="history">${payments
+        .map(
+          (p) => `<li>
+        <time datetime="${escape(p.date)}">${dateText(p.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
+        <span>${escape(member(p.fromId).name)} paid ${escape(member(p.toId).name)}</span>
+        <strong>${money(p.amount)}</strong></li>`,
+        )
+        .join('')}</ul>`
+    : '<p class="quiet-note">Recorded payments appear here.</p>';
   return (
-    top('Household balances', state.household, 'pay') +
-    '<div class="balance-panels"><section class="panel"><div class="panel-heading"><h2>Member balances</h2></div>' +
-    balanceRows(totals) +
-    '</section><section class="panel"><div class="panel-heading"><h2>Suggested payments</h2></div>' +
-    moveRows +
-    '</section></div>' +
-    '<section class="panel payment-history"><div class="panel-heading"><h2>Payment history</h2></div>' +
-    (payments.length
-      ? '<ul class="move-rows">' +
-        payments
-          .map(
-            (p) =>
-              '<li><span class="move-icon">' +
-              icon('check', 17) +
-              '</span><span class="row-main"><strong>' +
-              escape(member(p.fromId).name) +
-              ' paid ' +
-              escape(member(p.toId).name) +
-              '</strong><small>' +
-              dateText(p.date, { day: 'numeric', month: 'short', year: 'numeric' }) +
-              '</small></span><strong>' +
-              money(p.amount) +
-              '</strong></li>',
-          )
-          .join('') +
-        '</ul>'
-      : '<p class="panel-note">Recorded payments will appear here.</p>') +
-    '</section>'
+    pageIntro('Balance <em>sheet.</em>', state.household, paymentButton(true)) +
+    `<div class="open-spread"><section>${sectionHead('Member balances')}${balanceTable(totals)}</section>
+       <section class="margin-notes">${sectionHead('Suggested payments')}${transfers}</section></div>
+       <section class="history-section">${sectionHead('Payment history')}${history}</section>`
   );
 }
 function render() {
@@ -414,6 +323,14 @@ document.body.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const action = el.dataset.action;
+  if (action === 'category') {
+    const selected = el.dataset.category;
+    if (categories.includes(selected)) {
+      category = selected;
+      query = '';
+      location.hash = 'receipts';
+    }
+  }
   if (action === 'new') newReceipt(api);
   if (action === 'detail') viewReceipt(api, el.dataset.id);
   if (action === 'settings') openHousehold(api);

@@ -1,0 +1,115 @@
+.spending-panel {
+  min-width: 0;
+  color: #231f1a;
+  background: #faf8f1;
+}
+
+.spending-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding: 0 0 0.8rem;
+  border-bottom: 1px solid #49453f;
+}
+
+.spending-header h2 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.spending-period {
+  color: #5d5951;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.spending-mix {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+}
+
+.spending-category {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.45rem 0.6rem;
+  padding: 0.68rem 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.spending-label {
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.spending-amount {
+  color: #25211c;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.spending-track {
+  width: 100%;
+  grid-column: 1 / -1;
+  height: 0.4rem;
+  display: block;
+  background-color: #e8e3d7;
+}
+
+.spending-fill {
+  height: 100%;
+  display: block;
+  background-color: #294d83;
+}
+
+.spending-category[data-category='Dining'] .spending-fill {
+  background: repeating-linear-gradient(115deg, #b6422e 0 4px, #d98570 4px 5px);
+}
+
+.spending-category[data-category='Utilities'] .spending-fill {
+  background: repeating-linear-gradient(90deg, #7b672c 0 3px, #ada074 3px 4px);
+}
+
+.spending-category[data-category='Home'] .spending-fill {
+  background: repeating-linear-gradient(45deg, #586b59 0 2px, #92a28c 2px 3px);
+}
+
+.spending-category[data-category='Other'] .spending-fill {
+  background-color: #675a64;
+  background-image: radial-gradient(#c6b9c2 0.6px, transparent 0.9px);
+  background-size: 4px 4px;
+}
+
+.spending-category:hover .spending-label,
+.spending-category:focus-visible .spending-label {
+  color: #294d83;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.spending-category:focus-visible {
+  outline: 2px solid #294d83;
+  outline-offset: 2px;
+}
+
+.spending-empty {
+  margin: 1rem 0;
+  color: #5d5951;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
